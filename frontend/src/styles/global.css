@@ -1,0 +1,44 @@
+body {
+    margin: 0;
+    background: #f1f5f9;
+    color: #172b4d;
+    font-family: system-ui, sans-serif;
+}
+
+.app-header {
+    background: #14213d;
+    color: white;
+    padding: 16px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 22px;
+}
+
+main {
+    max-width: 1200px;
+    margin: auto;
+    padding: 24px;
+    display: grid;
+    gap: 18px;
+}
+
+.login {
+    max-width: 420px;
+    width: 100%;
+    margin: 50px auto;
+}
+
+.toolbar { margin: 16px 0; }
+.board-task { margin-bottom: 12px; }
+h1 { margin: 0; }
+.ant-select { min-width: 120px; }
+.ant-form-inline { row-gap: 12px; }
+button:focus-visible, a:focus-visible {
+    outline: 3px solid #2563eb;
+    outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+    main { padding: 12px; }
+}
