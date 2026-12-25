@@ -160,6 +160,10 @@ test('TaskFlow API integration tests', async () => {
 		assert.ok(allTasks.body.length >= 2);
 
 		// 15. Update task
+		const originalUpdatedAt = createTask.body.updated_at;
+
+		assert.ok(originalUpdatedAt, 'Task should have updated_at timestamp');
+
 		const updateTask = await request(app)
 			.patch(`/api/tasks/${taskId}`)
 			.set('Authorization', `Bearer ${user1Token}`)
@@ -171,6 +175,16 @@ test('TaskFlow API integration tests', async () => {
 		assert.equal(updateTask.status, 200);
 		assert.equal(updateTask.body.title, 'Updated Integration Task');
 		assert.equal(updateTask.body.status, 'doing');
+
+		assert.ok(
+			updateTask.body.updated_at,
+			'Updated task should have updated_at timestamp'
+		);
+
+		assert.ok(
+			new Date(updateTask.body.updated_at) > new Date(originalUpdatedAt),
+			'updated_at should change after task update'
+		);
 
 		// 16. Invalid task data
 		const invalidTask = await request(app)
