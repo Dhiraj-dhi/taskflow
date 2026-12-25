@@ -7,7 +7,11 @@
         "start": "node src/server.js",
         "dev": "node --watch src/server.js",
         "test": "dotenv -e .env.test -- node --test",
-        "migrate": "node-pg-migrate"
+        "migrate": "node-pg-migrate",
+        "migrate:up:dev": "dotenv -e .env -- node-pg-migrate up",
+        "migrate:up:test": "dotenv -e .env.test -- node-pg-migrate up",
+        "migrate:baseline:dev": "dotenv -e .env -- node-pg-migrate up --fake",
+        "migrate:baseline:test": "dotenv -e .env.test -- node-pg-migrate up --fake"
     },
     "dependencies": {
         "bcryptjs": "^3.0.2",
