@@ -25,6 +25,14 @@ export default function useWorkspace(token, onExpired) {
 
     const [debouncedSearch, setDebouncedSearch] = useState(search);
 
+    const [boardTasksProjectId, setBoardTasksProjectId] = useState(null);
+    const [boardLoading, setBoardLoading] = useState(false);
+
+    const [stats, setStats] = useState({
+        totalTasks: 0,
+        completedTasks: 0,
+    });
+
     // Debounce search input
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -60,24 +68,47 @@ export default function useWorkspace(token, onExpired) {
         return () => controller.abort();
     }, [token]);
 
-    // Load all tasks for Kanban Board
+    // Reset board data when project changes
+    useEffect(() => {
+        setTasks([]);
+        setBoardTasksProjectId(null);
+        setBoardLoading(false);
+        setStats({
+            totalTasks: 0,
+            completedTasks: 0,
+        });
+    }, [id]);
+
+    // Load all tasks only when Board view is requested
     useEffect(() => {
         const controller = new AbortController();
 
-        setTasks([]);
-
-        if (id) {
-            taskApi.list(token, id, controller.signal)
-                .then(data => {
-                    if (!controller.signal.aborted) {
-                        setTasks(data);
-                    }
-                })
-                .catch(report);
+        if (!id || boardTasksProjectId !== id) {
+            return () => controller.abort();
         }
 
+        setBoardLoading(true);
+
+        taskApi.list(token, id, controller.signal)
+            .then(data => {
+                if (!controller.signal.aborted) {
+                    setTasks(data);
+                }
+            })
+            .catch(err => {
+                if (!controller.signal.aborted) {
+                    setBoardTasksProjectId(null);
+                    report(err);
+                }
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) {
+                    setBoardLoading(false);
+                }
+            });
+
         return () => controller.abort();
-    }, [token, id, revision]);
+    }, [token, id, boardTasksProjectId, revision]);
 
     // Load paginated tasks for Table
     useEffect(() => {
@@ -119,8 +150,14 @@ export default function useWorkspace(token, onExpired) {
                 setTableTasks(data.tasks);
                 setTotal(data.pagination.total);
                 setTotalPages(newTotalPages);
+                setStats(data.stats);
             })
-            .catch(report)
+            .catch(err => {
+                if (!controller.signal.aborted) {
+                    report(err);
+                    setBoardTasksProjectId(null);
+                }
+            })
             .finally(() => {
                 if (!controller.signal.aborted) {
                     setLoading(false);
@@ -152,6 +189,14 @@ export default function useWorkspace(token, onExpired) {
 
         // Board data
         tasks,
+        stats,
+        boardLoading,
+
+        loadBoardTasks: () => {
+            if (id != null && boardTasksProjectId !== id) {
+                setBoardTasksProjectId(id);
+            }
+        },
 
         // Table data and pagination
         tableTasks,
@@ -197,6 +242,9 @@ export default function useWorkspace(token, onExpired) {
                 title: values.title.trim(),
                 priority: values.priority || 'medium',
                 status: 'todo',
+                due_date: values.due_date
+                    ? values.due_date.format('YYYY-MM-DD')
+                    : null,
             });
 
             setPage(1);
