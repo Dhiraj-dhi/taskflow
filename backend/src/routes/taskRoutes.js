@@ -4,6 +4,33 @@ import express from 'express';
 import { db } from '../config/database.js';
 import { task, patch } from '../validation.js';
 
+function getPagination(query) {
+    const page = Number(query.page ?? 1);
+    const limit = Number(query.limit ?? 10);
+
+    if (
+        !Number.isSafeInteger(page) ||
+        page < 1 ||
+        !Number.isSafeInteger(limit) ||
+        limit < 1 ||
+        limit > 100
+    ) {
+        return null;
+    }
+
+	const offset = (page - 1) * limit;
+
+	if (!Number.isSafeInteger(offset)) {
+		return null;
+	}
+
+	return {
+		page,
+		limit,
+		offset,
+	};
+}
+
 const router = express.Router();
 
 // Get tasks belonging to a project
@@ -18,6 +45,97 @@ router.get('/projects/:id/tasks', async (req, res) => {
 	);
 
 	res.json(rows);
+});
+// Get paginated tasks belonging to a project
+router.get('/projects/:id/tasks/paginated', async (req, res) => {
+    const projectId = Number(req.params.id);
+    const pagination = getPagination(req.query);
+
+    if (
+        !Number.isSafeInteger(projectId) ||
+        projectId < 1 ||
+        projectId > 2147483647
+    ) {
+        return res.status(400).json({
+            message: 'Invalid project ID',
+        });
+    }
+
+    if (!pagination) {
+        return res.status(400).json({
+            message: 'Invalid pagination parameters',
+        });
+    }
+
+    const { search = '', status } = req.query;
+
+    if (
+        typeof search !== 'string' ||
+        search.length > 100 ||
+        (status !== undefined &&
+            (typeof status !== 'string' ||
+                !['todo', 'doing', 'done'].includes(status)))
+    ) {
+        return res.status(400).json({
+            message: 'Invalid search or status filter',
+        });
+    }
+
+    const conditions = [
+        'p.id = $1',
+        'p.owner_id = $2',
+    ];
+
+    const params = [projectId, req.uid];
+
+    if (search.trim()) {
+        params.push(`%${search.trim()}%`);
+        conditions.push(`t.title ILIKE $${params.length}`);
+    }
+
+    if (status) {
+        params.push(status);
+        conditions.push(`t.status = $${params.length}`);
+    }
+
+    const whereClause = conditions.join(' AND ');
+
+    const countResult = await db.query(
+        `SELECT COUNT(*)::integer AS total
+         FROM tasks t
+         JOIN projects p ON p.id = t.project_id
+         WHERE ${whereClause}`,
+        params
+    );
+
+    const total = countResult.rows[0].total;
+
+    const taskParams = [
+        ...params,
+        pagination.limit,
+        pagination.offset,
+    ];
+
+    const { rows } = await db.query(
+        `SELECT t.*
+         FROM tasks t
+         JOIN projects p ON p.id = t.project_id
+         WHERE ${whereClause}
+         ORDER BY t.id DESC
+         LIMIT $${params.length + 1}
+         OFFSET $${params.length + 2}`,
+        taskParams
+    );
+
+    return res.json({
+        tasks: rows,
+        pagination: {
+            page: pagination.page,
+            limit: pagination.limit,
+            total,
+            totalPages: Math.ceil(total / pagination.limit),
+        },
+    });
 });
 
 // Create task

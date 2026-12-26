@@ -186,7 +186,115 @@ test('TaskFlow API integration tests', async () => {
 			'updated_at should change after task update'
 		);
 
-		// 16. Invalid task data
+
+        // 16. Create additional tasks for pagination tests
+        for (let i = 1; i <= 10; i++) {
+            const response = await request(app)
+                .post(`/api/projects/${projectId}/tasks`)
+                .set('Authorization', `Bearer ${user1Token}`)
+                .send({
+                    title: `Pagination Task ${i}`,
+                    status: 'todo',
+                    priority: 'medium',
+                });
+
+            assert.equal(response.status, 201);
+        }
+
+        // 17. First page with custom limit
+        const firstPage = await request(app)
+            .get(`/api/projects/${projectId}/tasks/paginated?page=1&limit=5`)
+            .set('Authorization', `Bearer ${user1Token}`);
+
+        assert.equal(firstPage.status, 200);
+        assert.equal(firstPage.body.tasks.length, 5);
+        assert.equal(firstPage.body.pagination.page, 1);
+        assert.equal(firstPage.body.pagination.limit, 5);
+        assert.equal(firstPage.body.pagination.total, 12);
+        assert.equal(firstPage.body.pagination.totalPages, 3);
+
+        // 18. Second page
+        const secondPage = await request(app)
+            .get(`/api/projects/${projectId}/tasks/paginated?page=2&limit=5`)
+            .set('Authorization', `Bearer ${user1Token}`);
+
+        assert.equal(secondPage.status, 200);
+        assert.equal(secondPage.body.tasks.length, 5);
+
+        // Verify pages contain different tasks
+        const firstPageIds = firstPage.body.tasks.map(task => task.id);
+        const secondPageIds = secondPage.body.tasks.map(task => task.id);
+
+        assert.equal(
+            firstPageIds.some(id => secondPageIds.includes(id)),
+            false
+        );
+
+        // 19. Third page
+        const thirdPage = await request(app)
+            .get(`/api/projects/${projectId}/tasks/paginated?page=3&limit=5`)
+            .set('Authorization', `Bearer ${user1Token}`);
+
+        assert.equal(thirdPage.status, 200);
+        assert.equal(thirdPage.body.tasks.length, 2);
+
+        // 20. Search filter
+        const searchedTasks = await request(app)
+            .get(`/api/projects/${projectId}/tasks/paginated?search=Pagination%20Task`)
+            .set('Authorization', `Bearer ${user1Token}`);
+
+        assert.equal(searchedTasks.status, 200);
+        assert.equal(searchedTasks.body.pagination.total, 10);
+        assert.equal(searchedTasks.body.tasks.length, 10);
+
+        // 21. Status filter
+        const filteredTasks = await request(app)
+            .get(`/api/projects/${projectId}/tasks/paginated?status=doing`)
+            .set('Authorization', `Bearer ${user1Token}`);
+
+        assert.equal(filteredTasks.status, 200);
+        assert.equal(filteredTasks.body.pagination.total, 1);
+        assert.equal(filteredTasks.body.tasks[0].status, 'doing');
+
+        // 22. Search and status filters together
+        const combinedFilters = await request(app)
+            .get(`/api/projects/${projectId}/tasks/paginated?search=Pagination&status=todo`)
+            .set('Authorization', `Bearer ${user1Token}`);
+
+        assert.equal(combinedFilters.status, 200);
+        assert.equal(combinedFilters.body.pagination.total, 10);
+
+        // 23. Invalid page
+        const invalidPage = await request(app)
+            .get(`/api/projects/${projectId}/tasks/paginated?page=0`)
+            .set('Authorization', `Bearer ${user1Token}`);
+
+        assert.equal(invalidPage.status, 400);
+
+        // 24. Invalid limit
+        const invalidLimit = await request(app)
+            .get(`/api/projects/${projectId}/tasks/paginated?limit=200`)
+            .set('Authorization', `Bearer ${user1Token}`);
+
+        assert.equal(invalidLimit.status, 400);
+
+        // 25. Invalid status
+        const invalidStatus = await request(app)
+            .get(`/api/projects/${projectId}/tasks/paginated?status=invalid`)
+            .set('Authorization', `Bearer ${user1Token}`);
+
+        assert.equal(invalidStatus.status, 400);
+
+        // 26. Other user cannot access project tasks
+        const forbiddenPagination = await request(app)
+            .get(`/api/projects/${projectId}/tasks/paginated`)
+            .set('Authorization', `Bearer ${user2Token}`);
+
+        assert.equal(forbiddenPagination.status, 200);
+        assert.equal(forbiddenPagination.body.pagination.total, 0);
+        assert.equal(forbiddenPagination.body.tasks.length, 0);
+
+		// 27. Invalid task data
 		const invalidTask = await request(app)
 			.post(`/api/projects/${projectId}/tasks`)
 			.set('Authorization', `Bearer ${user1Token}`)
@@ -197,7 +305,7 @@ test('TaskFlow API integration tests', async () => {
 
 		assert.equal(invalidTask.status, 400);
 
-		// 17. Invalid project ID when creating a task
+		// 28. Invalid project ID when creating a task
 		const invalidProjectId = await request(app)
 			.post('/api/tasks')
 			.set('Authorization', `Bearer ${user1Token}`)
@@ -208,7 +316,7 @@ test('TaskFlow API integration tests', async () => {
 
 		assert.equal(invalidProjectId.status, 400);
 
-		// 18. Other user cannot update task
+		// 29. Other user cannot update task
 		const forbiddenUpdate = await request(app)
 			.patch(`/api/tasks/${taskId}`)
 			.set('Authorization', `Bearer ${user2Token}`)
@@ -216,21 +324,21 @@ test('TaskFlow API integration tests', async () => {
 
 		assert.equal(forbiddenUpdate.status, 404);
 
-		// 19. Other user cannot delete task
+		// 30. Other user cannot delete task
 		const forbiddenDelete = await request(app)
 			.delete(`/api/tasks/${taskId}`)
 			.set('Authorization', `Bearer ${user2Token}`);
 
 		assert.equal(forbiddenDelete.status, 404);
 
-		// 20. Delete task
+		// 30. Delete task
 		const deleteTask = await request(app)
 			.delete(`/api/tasks/${taskId}`)
 			.set('Authorization', `Bearer ${user1Token}`);
 
 		assert.equal(deleteTask.status, 204);
 
-		// 21. Verify task deletion
+		// 31. Verify task deletion
 		const deletedTask = await request(app)
 			.patch(`/api/tasks/${taskId}`)
 			.set('Authorization', `Bearer ${user1Token}`)
@@ -238,21 +346,21 @@ test('TaskFlow API integration tests', async () => {
 
 		assert.equal(deletedTask.status, 404);
 
-		// 22. Delete project
+		// 32. Delete project
 		const deleteProject = await request(app)
 			.delete(`/api/projects/${projectId}`)
 			.set('Authorization', `Bearer ${user1Token}`);
 
 		assert.equal(deleteProject.status, 204);
 
-		// 23. Verify project deletion
+		// 33. Verify project deletion
 		const deletedProject = await request(app)
 			.delete(`/api/projects/${projectId}`)
 			.set('Authorization', `Bearer ${user1Token}`);
 
 		assert.equal(deletedProject.status, 404);
 
-		// 24. Unknown route
+		// 34. Unknown route
 		const unknownRoute = await request(app)
 			.get('/unknown-route');
 
