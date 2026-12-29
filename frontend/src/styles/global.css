@@ -38,7 +38,18 @@ button:focus-visible, a:focus-visible {
     outline: 3px solid #2563eb;
     outline-offset: 3px;
 }
+.app-loading {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
 
+.app-header-user {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
 @media (max-width: 600px) {
     main { padding: 12px; }
 }

@@ -4,8 +4,8 @@ import useWorkspace from '../hooks/useWorkspace.js';
 import ProjectPanel from '../components/ProjectPanel.jsx';
 import TaskPanel from '../components/TaskPanel.jsx';
 
-export default function Workspace({ token, onExpired }) {
-    const state = useWorkspace(token, onExpired);
+export default function Workspace({ onExpired }) {
+    const state = useWorkspace(onExpired);
     const done = state.stats.completedTasks;
     const totalTasks = state.stats.totalTasks;
     return (

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { projectApi, taskApi } from '../api/services.js';
 
-export default function useWorkspace(token, onExpired) {
+export default function useWorkspace(onExpired) {
     const [projects, setProjects] = useState([]);
     const [id, setId] = useState(null);
 
@@ -56,7 +56,7 @@ export default function useWorkspace(token, onExpired) {
     useEffect(() => {
         const controller = new AbortController();
 
-        projectApi.list(token, controller.signal)
+        projectApi.list(controller.signal)
             .then(data => {
                 if (controller.signal.aborted) return;
 
@@ -66,7 +66,7 @@ export default function useWorkspace(token, onExpired) {
             .catch(report);
 
         return () => controller.abort();
-    }, [token]);
+    }, []);
 
     // Reset board data when project changes
     useEffect(() => {
@@ -89,7 +89,7 @@ export default function useWorkspace(token, onExpired) {
 
         setBoardLoading(true);
 
-        taskApi.list(token, id, controller.signal)
+        taskApi.list(id, controller.signal)
             .then(data => {
                 if (!controller.signal.aborted) {
                     setTasks(data);
@@ -108,7 +108,7 @@ export default function useWorkspace(token, onExpired) {
             });
 
         return () => controller.abort();
-    }, [token, id, boardTasksProjectId, revision]);
+    }, [id, boardTasksProjectId, revision]);
 
     // Load paginated tasks for Table
     useEffect(() => {
@@ -125,7 +125,6 @@ export default function useWorkspace(token, onExpired) {
         }
 
         taskApi.listPaginated(
-            token,
             id,
             {
                 page,
@@ -135,7 +134,6 @@ export default function useWorkspace(token, onExpired) {
             },
             controller.signal
         )
-
             .then(data => {
                 if (controller.signal.aborted) return;
 
@@ -165,7 +163,7 @@ export default function useWorkspace(token, onExpired) {
             });
 
         return () => controller.abort();
-    }, [token, id, page, limit, debouncedSearch, statusFilter, revision]);
+    }, [id, page, limit, debouncedSearch, statusFilter, revision]);
 
     async function run(action) {
         setBusy(true);
@@ -216,7 +214,7 @@ export default function useWorkspace(token, onExpired) {
         setError,
 
         createProject: values => run(async () => {
-            const created = await projectApi.create(token, {
+            const created = await projectApi.create({
                 name: values.name.trim(),
             });
 
@@ -225,7 +223,7 @@ export default function useWorkspace(token, onExpired) {
         }),
 
         deleteProject: () => run(async () => {
-            await projectApi.remove(token, id);
+            await projectApi.remove(id);
 
             const remaining = projects.filter(p => p.id !== id);
 
@@ -238,7 +236,7 @@ export default function useWorkspace(token, onExpired) {
                 throw new Error('Select a valid project first.');
             }
 
-            await taskApi.create(token, id, {
+            await taskApi.create(id, {
                 title: values.title.trim(),
                 priority: values.priority || 'medium',
                 status: 'todo',
@@ -252,12 +250,12 @@ export default function useWorkspace(token, onExpired) {
         }),
 
         updateTask: (task, status) => run(async () => {
-            await taskApi.update(token, task.id, { status });
+            await taskApi.update(task.id, { status });
             setRevision(old => old + 1);
         }),
 
         deleteTask: task => run(async () => {
-            await taskApi.remove(token, task.id);
+            await taskApi.remove(task.id);
             setRevision(old => old + 1);
         }),
     };

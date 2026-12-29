@@ -1,20 +1,33 @@
 import { request } from './client.js';
 
 export const authApi = {
-    submit: (register, body) => request(`/auth/${register ? 'register' : 'login'}`, { method: 'POST', body })
+    submit: (register, body) =>
+        request(`/auth/${register ? 'register' : 'login'}`, {
+            method: 'POST',
+            body,
+        }),
+
+    me: (signal) => request('/auth/me', { signal }),
+
+    logout: () => request('/auth/logout', { method: 'POST' }),
 };
 
 export const projectApi = {
-    list: (token, signal) => request('/projects', { token, signal }),
-    create: (token, body) => request('/projects', { token, method: 'POST', body }),
-    remove: (token, id) => request(`/projects/${id}`, { token, method: 'DELETE' })
+    list: (signal) => request('/projects', { signal }),
+    create: (body) =>
+        request('/projects', { method: 'POST', body }),
+    remove: (id) =>
+        request(`/projects/${id}`, { method: 'DELETE' }),
 };
 
-
 export const taskApi = {
-    list: (token, id, signal) => request(`/projects/${id}/tasks`, { token, signal }),
-
-    listPaginated: (token, id, { page = 1, limit = 5, search = '', status = 'all' } = {}, signal) => {
+    list: (id, signal) =>
+        request(`/projects/${id}/tasks`, { signal }),
+    listPaginated: (
+        id,
+        { page = 1, limit = 5, search = '', status = 'all' } = {},
+        signal
+    ) => {
         const params = new URLSearchParams({
             page: String(page),
             limit: String(limit),
@@ -30,11 +43,16 @@ export const taskApi = {
 
         return request(
             `/projects/${id}/tasks/paginated?${params.toString()}`,
-            { token, signal }
+            { signal }
         );
     },
 
-    create: (token, id, body) => request(`/projects/${id}/tasks`, { token, method: 'POST', body }),
-    update: (token, id, body) => request(`/tasks/${id}`, { token, method: 'PATCH', body }),
-    remove: (token, id) => request(`/tasks/${id}`, { token, method: 'DELETE' })
+    create: (id, body) =>
+        request(`/projects/${id}/tasks`, { method: 'POST', body }),
+
+    update: (id, body) =>
+        request(`/tasks/${id}`, { method: 'PATCH', body }),
+
+    remove: (id) =>
+        request(`/tasks/${id}`, { method: 'DELETE' }),
 };

@@ -1,46 +1,65 @@
 
 import React, { useState } from 'react';
-import { Button } from 'antd';
+import { Alert, Button, Spin } from 'antd';
 import AuthPage from './pages/AuthPage.jsx';
 import Workspace from './pages/Workspace.jsx';
+import { useAuth } from './context/AuthContext.jsx';
 
 export default function App() {
-    const [token, setToken] = useState(
-        () => localStorage.getItem('taskflow_token') || ''
-    );
+	const { user, loading, logout } = useAuth();
+	const [error, setError] = useState('');
 
-    function handleLogin(newToken) {
-        localStorage.setItem('taskflow_token', newToken);
-        setToken(newToken);
-    }
+	async function handleLogout() {
+		setError('');
 
-    function handleLogout() {
-        localStorage.removeItem('taskflow_token');
-        setToken('');
-    }
+		try {
+			await logout();
+		} catch (err) {
+			setError(err.message);
+		}
+	}
 
-    return (
-        <>
-            <header className="app-header">
-                <strong>TaskFlow</strong>
+	if (loading) {
+		return (
+			<div className="app-loading">
+				<Spin size="large" />
+			</div>
+		);
+	}
 
-                {token && (
-                    <Button onClick={handleLogout}>
-                        Sign out
-                    </Button>
-                )}
-            </header>
+	return (
+		<>
+			<header className="app-header">
+				<strong>TaskFlow</strong>
 
-            <main>
-                {token ? (
-                    <Workspace
-                        token={token}
-                        onExpired={handleLogout}
-                    />
-                ) : (
-                    <AuthPage onLogin={handleLogin} />
-                )}
-            </main>
-        </>
-    );
+				{user && (
+					<div className="app-header-user">
+						<span>{user.email}</span>
+
+						<Button onClick={handleLogout}>
+							Sign out
+						</Button>
+					</div>
+				)}
+			</header>
+
+			<main>
+				{error && (
+					<Alert
+						type="error"
+						message={error}
+						showIcon
+						closable
+						onClose={() => setError('')}
+					/>
+				)}
+
+				{user ? (
+					<Workspace onExpired={logout} />
+				) : (
+					<AuthPage />
+				)}
+			</main>
+		</>
+	);
 }

@@ -14,7 +14,6 @@ function getTodayDate() {
 }
 
 function renderDueDate(task) {
-    console.log('task.due_date:', task);
     if (!task.due_date) {
         return <span>—</span>;
     }

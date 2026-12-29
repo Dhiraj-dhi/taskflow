@@ -8,7 +8,7 @@ Express + PostgreSQL portfolio API with JWT authentication, bcrypt, Zod validati
 4. `npm install` then `npm run dev`. Run `npm test` for validation tests.
 
 ## API
-Base URL: `http://localhost:5000/api`. Register/login with JSON email and password; use returned token as `Authorization: Bearer TOKEN`.
+Base URL: `http://localhost:5000/api`. Register/login with JSON email and password; use returned token as `cookie-based session`.
 
 - GET /health
 - POST /auth/register, /auth/login
